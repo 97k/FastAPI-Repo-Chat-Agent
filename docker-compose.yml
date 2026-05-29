@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  gateway:
+    build: .
+    command: uv run uvicorn src.gateway.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    environment:
+      - GROQ_API_KEY=${GROQ_API_KEY}
+    depends_on:
+      - neo4j
+      - graph_query
+      - code_analyst
+      - indexer
+
+  neo4j:
+    image: neo4j:5
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      - NEO4J_AUTH=neo4j/password
+    volumes:
+      - neo4j_data:/data
+
+
+  graph_query:
+    build: .
+    command: uv run python src/servers/graph_query_mcp/server.py
+    ports:
+      - "8001:8001"
+
+  code_analyst:
+    build: .
+    command: uv run python src/servers/code_analyst_mcp/server.py
+    ports:
+      - "8002:8002"
+
+  indexer:
+    build: .
+    command: uv run python src/servers/indexer_mcp/server.py
+    ports:
+      - "8003:8003"
+
+volumes:
+  neo4j_data:
+
