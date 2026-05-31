@@ -6,8 +6,8 @@ services:
     command: uv run uvicorn src.gateway.main:app --host 0.0.0.0 --port 8000
     ports:
       - "8000:8000"
-    environment:
-      - GROQ_API_KEY=${GROQ_API_KEY}
+    env_file:
+      - .env
     depends_on:
       - neo4j
       - graph_query
@@ -30,18 +30,24 @@ services:
     command: uv run python src/servers/graph_query_mcp/server.py
     ports:
       - "8001:8001"
+    env_file:
+      - .env
 
   code_analyst:
     build: .
     command: uv run python src/servers/code_analyst_mcp/server.py
     ports:
       - "8002:8002"
+    env_file:
+      - .env
 
   indexer:
     build: .
     command: uv run python src/servers/indexer_mcp/server.py
     ports:
       - "8003:8003"
+    env_file:
+      - .env
 
 volumes:
   neo4j_data:

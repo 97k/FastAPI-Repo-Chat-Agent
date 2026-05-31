@@ -13,7 +13,9 @@ dependencies = [
     "litellm",
     "instructor",
     "loguru",
-    "neo4j"
+    "neo4j",
+    "pydantic-settings>=2.14.1",
+    "python-dotenv>=1.2.2",
 ]
 
 [build-system]

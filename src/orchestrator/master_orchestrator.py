@@ -9,9 +9,11 @@ from src.shared.models import MasterState, ExecutionPlan, ClarificationRequest, 
 from src.shared.mcp_utils import PromptLoader
 from .sub_orchestrator import build_sub_orchestrator
 
+from src.shared.config import settings
+
 # Apply instructor patch for structured outputs
 client = instructor.from_litellm(acompletion)
-MODEL = os.getenv("GROQ_MODEL", "groq/llama-3.1-8b-instant")
+MODEL = settings.groq_model
 
 
 AGENT_URLS = {

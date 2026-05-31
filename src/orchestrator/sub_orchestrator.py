@@ -6,6 +6,7 @@ from typing import cast
 from burr.core import action, State, ApplicationBuilder, default, expr
 from src.shared.models import SubOrchestratorState
 from src.shared.mcp_utils import mcp_connection, extract_mcp_tools, PromptLoader
+from src.shared.config import settings
 
 
 @action(reads=["agent_name", "system_prompt", "messages", "tools", "sse_url"], writes=["messages", "tool_calls", "response_content"])
@@ -30,7 +31,7 @@ async def chat_step(state: State) -> tuple[dict, State]:
 
     # Get LLM response
     response = await litellm.acompletion(
-        model=os.getenv("GROQ_MODEL", "groq/llama-3.1-8b-instant"),
+        model=settings.groq_model,
         messages=messages,
         tools=tools if tools else None,
         tool_choice="auto" if tools else "none"
