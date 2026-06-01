@@ -3,16 +3,32 @@ version: '3.8'
 services:
   gateway:
     build: .
-    command: uv run uvicorn src.gateway.main:app --host 0.0.0.0 --port 8000
+    command: /bin/bash -c "uv run burr --host 0.0.0.0 --port 8288 --no-open & uv run uvicorn src.gateway.main:app --host 0.0.0.0 --port 8000"
     ports:
       - "8000:8000"
+      - "8288:8288"
     env_file:
       - .env
+    volumes:
+      - burr_data:/root/.burr
+      - ./logs:/app/logs
     depends_on:
       - neo4j
       - graph_query
       - code_analyst
       - indexer
+      - orchestrator
+
+  orchestrator:
+    build: .
+    command: uv run python src/servers/orchestrator_mcp/server.py
+    ports:
+      - "8004:8004"
+    env_file:
+      - .env
+    volumes:
+      - burr_data:/root/.burr
+      - ./logs:/app/logs
 
   neo4j:
     image: neo4j:5
@@ -32,6 +48,8 @@ services:
       - "8001:8001"
     env_file:
       - .env
+    volumes:
+      - ./logs:/app/logs
 
   code_analyst:
     build: .
@@ -40,6 +58,8 @@ services:
       - "8002:8002"
     env_file:
       - .env
+    volumes:
+      - ./logs:/app/logs
 
   indexer:
     build: .
@@ -48,7 +68,11 @@ services:
       - "8003:8003"
     env_file:
       - .env
+    volumes:
+      - repo_data:/repo_data
+      - ./logs:/app/logs
 
 volumes:
   neo4j_data:
-
+  repo_data:
+  burr_data:
