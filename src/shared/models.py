@@ -91,6 +91,7 @@ class SubOrchestratorState(BaseModel):
     messages: List[Dict[str, Any]] = Field(default_factory=list)
     tools: List[Dict[str, Any]] = Field(default_factory=list)
     tool_calls: List[Dict[str, Any]] = Field(default_factory=list)
+    loop_count: int = 0
     response_content: str | None = None
     status: str = "init"
 

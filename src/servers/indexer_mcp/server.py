@@ -78,6 +78,7 @@ async def index_repository(repo_url: str) -> str:
                     MERGE (m:Module {name: $mod_name})
                     MERGE (c:Class {name: $cls_name})
                     SET c.docstring = $docstring
+                    SET c.file_path = $mod_name
                     MERGE (m)-[:CONTAINS]->(c)
                     """,
                     mod_name=mod_path, cls_name=cls["name"], docstring=cls.get("docstring") or ""
@@ -100,9 +101,10 @@ async def index_repository(repo_url: str) -> str:
                         MERGE (c:Class {name: $cls_name})
                         MERGE (f:Method {name: $method_name})
                         SET f.docstring = $docstring
+                        SET f.file_path = $mod_name
                         MERGE (c)-[:CONTAINS]->(f)
                         """,
-                        cls_name=cls["name"], method_name=method["name"], docstring=method.get("docstring") or ""
+                        cls_name=cls["name"], method_name=method["name"], docstring=method.get("docstring") or "", mod_name=mod_path
                     )
             
             # Create standalone Functions
@@ -113,6 +115,7 @@ async def index_repository(repo_url: str) -> str:
                     MERGE (m:Module {name: $mod_name})
                     MERGE (f:Function {name: $func_name})
                     SET f.docstring = $docstring
+                    SET f.file_path = $mod_name
                     MERGE (m)-[:CONTAINS]->(f)
                     """,
                     mod_name=mod_path, func_name=func["name"], docstring=func.get("docstring") or ""

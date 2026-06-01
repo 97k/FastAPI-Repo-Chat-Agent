@@ -10,7 +10,7 @@ services:
     env_file:
       - .env
     volumes:
-      - burr_data:/root/.burr
+      - ./volumes/burr_data:/root/.burr
       - ./logs:/app/logs
     depends_on:
       - neo4j
@@ -27,7 +27,7 @@ services:
     env_file:
       - .env
     volumes:
-      - burr_data:/root/.burr
+      - ./volumes/burr_data:/root/.burr
       - ./logs:/app/logs
 
   neo4j:
@@ -38,7 +38,7 @@ services:
     environment:
       - NEO4J_AUTH=neo4j/password
     volumes:
-      - neo4j_data:/data
+      - ./neo4j_data:/data
 
 
   graph_query:
@@ -59,6 +59,7 @@ services:
     env_file:
       - .env
     volumes:
+      - ./volumes/repo_data:/repo_data
       - ./logs:/app/logs
 
   indexer:
@@ -69,10 +70,6 @@ services:
     env_file:
       - .env
     volumes:
-      - repo_data:/repo_data
+      - ./volumes/repo_data:/repo_data
       - ./logs:/app/logs
 
-volumes:
-  neo4j_data:
-  repo_data:
-  burr_data:

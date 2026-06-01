@@ -69,7 +69,7 @@ async def chat_endpoint(request: ChatRequest):
     logger.info(f"Received API request: {request.message}")
     app_id = str(uuid.uuid4())
     builder = build_master_orchestrator()
-    burr_app = builder.with_state(MasterState(
+    burr_app = builder.with_state(**MasterState(
         messages=[{"role": "user", "content": request.message}],
         summarised_messages=[],
         execution_plan=None,
@@ -77,17 +77,17 @@ async def chat_endpoint(request: ChatRequest):
         task_results={},
         response="",
         status="init"
-    )).build()
+    ).model_dump()).build()
     
     last_action, result_state, _ = await burr_app.arun(halt_after=["synthesize_step"])
     
-    if getattr(result_state, "clarification_question", None):
-        return {"status": "clarification_needed", "message": result_state.clarification_question}
+    if burr_app.state.get("clarification_question"):
+        return {"status": "clarification_needed", "message": burr_app.state.get("clarification_question")}
         
     return {
         "status": "success",
-        "response": getattr(result_state, "response", "No response generated"),
-        "plan_executed": getattr(result_state, "execution_plan", None)
+        "response": burr_app.state.get("response") or "No response generated",
+        "plan_executed": burr_app.state.get("execution_plan")
     }
 
 @app.post("/api/index")

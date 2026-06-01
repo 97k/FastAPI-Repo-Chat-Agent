@@ -72,29 +72,52 @@ async def execution_step(state: MasterState, __tracer: TracerFactory) -> MasterS
     plan = state.execution_plan
     tasks = plan["tasks"] if plan else []
     
-    # In a real DAG we'd resolve dependencies. For MVP, we run concurrently.
+    task_futures = {t["task_id"]: asyncio.Future() for t in tasks}
+    final_results = {}
+    
     async def run_sub_agent(task):
+        task_id = task["task_id"]
+        # Wait for dependencies
+        for dep in task.get("depends_on", []):
+            if dep in task_futures:
+                await task_futures[dep]
+        
+        # Prepare JIT context from dependencies
+        context_str = ""
+        for dep in task.get("depends_on", []):
+            if dep in final_results:
+                context_str += f"\n--- Output from {dep} ---\n{final_results[dep]}\n"
+                
+        instruction = task["instruction"]
+        if context_str:
+            instruction += f"\n\nContext from dependent tasks:\n{context_str}"
+            
         agent_name = task["target_agent"]
         sse_url = AGENT_URLS.get(agent_name)
         if not sse_url:
-            return task["task_id"], f"Error: Unknown agent {agent_name}"
+            res = f"Error: Unknown agent {agent_name}"
+        else:
+            app = build_sub_orchestrator(agent_name).with_state(SubOrchestratorState(
+                agent_name=agent_name,
+                sse_url=sse_url,
+                messages=[{"role": "user", "content": instruction}],
+                tools=[],
+                tool_calls=[]
+            )).build()
             
-        app = build_sub_orchestrator(agent_name).with_state(SubOrchestratorState(
-            agent_name=agent_name,
-            sse_url=sse_url,
-            messages=[{"role": "user", "content": task["instruction"]}],
-            tools=[],
-            tool_calls=[]
-        )).build()
-        
-        last_action, result_state, _ = await app.arun(halt_after=["done_step"])
-        return task["task_id"], getattr(result_state, "response_content", "No output")
+            last_action, result_state, _ = await app.arun(halt_after=["done_step"])
+            res = app.state.get("response_content", "No output")
+            if not res:
+                res = "No output"
+            
+        final_results[task_id] = res
+        task_futures[task_id].set_result(res)
 
     with __tracer("run_sub_agents", span_dependencies=[]):
-        __tracer.log_attributes(execution_tasks=tasks)
-        results = await asyncio.gather(*(run_sub_agent(t) for t in tasks))
-    state.task_results = {k: v for k, v in results}
-    
+        __tracer.log_attributes(execution_tasks_count=len(tasks))
+        await asyncio.gather(*(run_sub_agent(t) for t in tasks))
+        
+    state.task_results = final_results
     return state
 
 

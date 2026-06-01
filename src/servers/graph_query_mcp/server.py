@@ -67,6 +67,41 @@ async def get_dependencies(entity_name: str, entity_type: str = "Function") -> s
     except Exception as e:
         return f"Error: {str(e)}"
 
+@mcp.tool()
+async def trace_imports(entity_name: str) -> str:
+    """Find the import chain for an entity. Where does it come from?"""
+    logger.info(f"Tracing imports for {entity_name}")
+    query = f"""
+    MATCH (n)-[r:IMPORTS]->(i {{name: $name}})
+    RETURN labels(n)[0] AS source_type, n.name AS source_name, i.name AS imported_entity
+    """
+    try:
+        async with driver.session() as session:
+            result = await session.run(query, name=entity_name)
+            records = await result.fetch(50)
+            data = [dict(record) for record in records]
+            return json.dumps(data, indent=2, default=str)
+    except Exception as e:
+        return f"Error: {str(e)}"
+
+@mcp.tool()
+async def find_related(entity_name: str, entity_type: str = "Function") -> str:
+    """Find sibling functions or classes in the same module as the given entity."""
+    logger.info(f"Finding related entities for {entity_type} {entity_name}")
+    query = f"""
+    MATCH (n:{entity_type} {{name: $name}})<-[:CONTAINS]-(m:Module)-[:CONTAINS]->(sibling)
+    WHERE sibling.name <> $name
+    RETURN labels(sibling)[0] AS type, sibling.name AS name
+    """
+    try:
+        async with driver.session() as session:
+            result = await session.run(query, name=entity_name)
+            records = await result.fetch(50)
+            data = [dict(record) for record in records]
+            return json.dumps(data, indent=2, default=str)
+    except Exception as e:
+        return f"Error: {str(e)}"
+
 app = mcp.sse_app()
 
 if __name__ == "__main__":
