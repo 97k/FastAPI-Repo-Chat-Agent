@@ -22,7 +22,7 @@ litellm.callbacks = ["opentelemetry"]
 
 # Apply instructor patch for structured outputs
 client = instructor.from_litellm(acompletion)
-MODEL = settings.groq_model
+MODEL = settings.model
 
 
 AGENT_URLS = {

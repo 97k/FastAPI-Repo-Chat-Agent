@@ -36,7 +36,7 @@ async def chat_step(state: SubOrchestratorState, __tracer: TracerFactory) -> Sub
             state.response_content = f"Error connecting to tools: {e}"
             return state
             
-    __tracer.log_attributes(available_tools=tools)
+    __tracer.log_attributes(available_tools=str(tools))
 
     if state.loop_count >= 10:
         messages.append({
@@ -52,7 +52,7 @@ async def chat_step(state: SubOrchestratorState, __tracer: TracerFactory) -> Sub
     # Get LLM response
     with __tracer("litellm_call", span_dependencies=[]):
         response = await litellm.acompletion(
-            model=settings.groq_model,
+            model=settings.model,
             messages=messages,
             tools=tools_to_pass,
             tool_choice=tool_choice
@@ -146,7 +146,7 @@ async def done_step(state: SubOrchestratorState, __tracer: TracerFactory) -> Sub
     with __tracer("litellm_synthesis_call", span_dependencies=[]):
         try:
             response = await litellm.acompletion(
-                model=settings.groq_model,
+                model=settings.model,
                 messages=synthesis_messages,
                 tools=None,
                 tool_choice="none"

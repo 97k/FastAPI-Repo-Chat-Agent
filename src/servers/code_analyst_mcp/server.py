@@ -16,7 +16,7 @@ litellm.callbacks = ["opentelemetry"]
 
 mcp = FastMCP("code_analyst", host="0.0.0.0")
 
-MODEL = settings.groq_model
+MODEL = settings.model
 
 # We set litellm key environment variables dynamically using the config
 os.environ["GEMINI_API_KEY"] = settings.gemini_api_key
